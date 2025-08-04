@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Financeiro</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para os gráficos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <!-- Ícones do Font Awesome -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        /* Estilos customizados */
+        .sidebar {
+            transition: width 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .main-content {
+            transition: margin-left 0.3s ease;
+        }
+        
+        .card {
+            transition: all 0.2s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Melhorias visuais */
+        .card-gradient-blue {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+        }
+        
+        .card-gradient-purple {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+        }
+        
+        .card-gradient-green {
+            background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+        }
+
+        /* Animações suaves */
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Melhorias para responsividade */
+        @media (max-width: 768px) {
+            .responsive-table {
+                display: block;
+                width: 100%;
+                overflow-x: auto;
+            }
+        }
+    </style>
+    <!-- Configuração adicional do Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#3b82f6',
+                        'secondary': '#8b5cf6',
+                        'success': '#10b981',
+                        'warning': '#f59e0b',
+                        'danger': '#ef4444',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-100">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar bg-gray-900 text-white w-64 flex flex-col">
+            <div class="p-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold flex items-center justify-center overflow-hidden">
+                    📈<span class="ml-2 truncate">R.C Finance</span>
+                  </h2>   
+            </div>
+            <div class="flex-1 overflow-y-auto">
+                <nav class="mt-5 px-2">
+                    <a href= {% url 'dashboard3' %} class="group flex items-center px-2 py-2 text-base font-medium rounded-md bg-blue-900 text-white">
+                        <i class="fas fa-home mr-3"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href={% url 'adicionar_transacao' %} class="group flex items-center px-2 py-2 text-base font-medium rounded-md text-blue-100 hover:bg-blue-700 mt-1">
+                        <i class="fas fa-chart-line mr-3"></i>
+                        <span>Inserir nova Venda</span>
+                    </a>
+                    <a href={% url 'adicionar_custo' %} class="group flex items-center px-2 py-2 text-base font-medium rounded-md text-blue-100 hover:bg-blue-700 mt-1">
+                        <i class="fas fa-credit-card mr-3"></i>
+                        <span>Inserir nova Despesa</span>
+                    </a>
+                    <a href={% url 'tabela_clientes' %} class="group flex items-center px-2 py-2 text-base font-medium rounded-md text-blue-100 hover:bg-blue-700 mt-1">
+                        <i class="fas fa-exchange-alt mr-3"></i>
+                        <span>Base</span>
+                    </a>
+                    
+                </nav>
+            </div>
+            <div class="p-4 border-t border-blue-700">
+
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="group flex items-center px-2 py-2 text-base font-medium rounded-md text-blue-100 hover:bg-blue-700 w-full text-left">
+                        <i class="fas fa-sign-out-alt mr-3"></i>
+                        <span>Sair</span>
+                    </button>
+                </form>
+
+
+
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col overflow-hidden" id="main-content">
+            <!-- Header -->
+            <header class="bg-white shadow-sm z-10">
+                <div class="flex items-center justify-between p-4">
+                    <div class="flex items-center">
+                        <button id="sidebar-toggle" class="text-gray-600 mr-4">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <h1 class="text-2xl font-semibold text-gray-800">Base de Receita e Despesas</h1>
+                    </div>
+                    <div class="flex items-center">
+                        <div class="relative">
+                                <span class="mr-2">{{user}}, <span id="data-hora"></span> </span>
+                            
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main content -->
+            <main class="flex-1 overflow-y-auto p-4">
+                <!-- Resumo financeiro -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+                    <div class="card bg-white rounded-lg shadow p-4">
+                        <div class="flex items-center">
+                            <div class="rounded-full bg-green-100 p-3">
+                                <i class="fas fa-wallet text-green-600"></i>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-gray-500 text-sm">Receita Total Mês</h3>
+                                <p class="text-2xl font-bold text-gray-800">R$ {{total_mes}}</p>
+                            
+                    
+                            
+                                       
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card bg-white rounded-lg shadow p-4">
+                        <div class="flex items-center">
+                            <div class="rounded-full bg-blue-100 p-3">
+                                <i class="fas fa-money-bill-wave text-blue-600"></i>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-gray-500 text-sm">Meta de Receita</h3>
+                                <p class="text-2xl font-bold text-gray-800">R$ {{meta}}</p>
+                            
+                            
+                            
+                                {% if percentual_da_meta >= 100 %}
+                                <p class="text-sm text-green-500">
+                                  <i</i> {{ percentual_da_meta }}% da meta
+                                </p>
+                                {% else %}
+                                <p class="text-sm text-red-500">
+                                  <i</i> {{ percentual_da_meta}}% da meta
+                                </p>
+                                {% endif %}     
+                            
+                            
+                            
+                            
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card bg-white rounded-lg shadow p-4">
+                        <div class="flex items-center">
+                            <div class="rounded-full bg-red-100 p-3">
+                                <i class="fas fa-shopping-cart text-red-600"></i>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-gray-500 text-sm">Despesas</h3>
+                                <p class="text-2xl font-bold text-gray-800">R$ {{custo_mes}}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card bg-white rounded-lg shadow p-4">
+                        <div class="flex items-center">
+                            <div class="rounded-full bg-purple-100 p-3">
+                                <i class="fas fa-credit-card text-purple-600"></i>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-gray-500 text-sm">Receita Líquida</h3>
+                                <p class="text-2xl font-bold text-gray-800">R$ {{receita_liq}}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card bg-white rounded-lg shadow p-4">
+                        <div class="flex items-center">
+                            <div class="rounded-full bg-purple-100 p-3">
+                                <i class="fas fa-credit-card text-purple-600"></i>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-gray-500 text-sm">Média Desconto</h3>
+                                <p class="text-2xl font-bold text-gray-800">{{media_desconto}}%</p>
+                            </div>
+                        </div>
+                    </div>                
+                
+                
+                
+                
+                
+                </div>
+
+
+
+                <form method="get">
+                    <label for="mes">Filtrar por mês:</label>
+                    <select name="mes" id="mes" onchange="this.form.submit()"> <!--#dispara um get automaticamente.-->
+                        <option value="">Mês Atual</option>
+                        {% for m in meses_distintos %}
+                            {% with m|date:"Y-m" as mes_formatado %}
+                                <option value="{{ mes_formatado }}" {% if request.GET.mes == mes_formatado %}selected{% endif %}>
+                                    {{ m|date:"F/Y" }}
+                                </option>
+                            {% endwith %}
+                        {% endfor %}
+                    </select>
+                </form>
+                
+                
+
+
+
+                <!-- Historico de transações -->
+
+                <div class="bg-white p-6 rounded-xl shadow mt-6"> 
+                    
+                    <h2 class="text-xl font-semibold mb-4">Últimas Entregas</h2>
+                  
+                    <!-- Scroll horizontal + vertical com cabeçalho fixo -->
+                    <div class="overflow-x-auto">
+                      <div class="max-h-84 overflow-y-auto">
+                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                          <thead class="bg-gray-50 sticky top-0 z-10">
+                            <tr>
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Data</th>
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Cliente</th>
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Serviço</th>
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Forma de Pagamento</th>
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Meio de Entrada</th>
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Desconto</th>
+
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Valor</th>
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Status</th>
+
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-gray-200">
+                            {% for transacao in ultimas_transacoes %}
+                            <tr>
+                              <td class="px-6 py-4 whitespace-nowrap">{{ transacao.data|date:"d/m/Y" }}</td>
+                              <td class="px-6 py-4 whitespace-nowrap">{{ transacao.cliente }}</td>
+                              <td class="px-6 py-4 whitespace-nowrap">{{ transacao.servico }}</td>
+                              <td class="px-6 py-4 whitespace-nowrap">{{ transacao.forma_pagamento }}</td>
+                              <td class="px-6 py-4 whitespace-nowrap">{{ transacao.meio_de_entrada }}</td>
+                              <td class="px-6 py-4 whitespace-nowrap">{{ transacao.desconto}}%</td>
+                              <td class="px-6 py-4 whitespace-nowrap font-semibold text-green-600">
+                                R$ {{ transacao.valor }}
+                              </td>
+                              
+                              
+                              <td class="px-6 py-4 whitespace-nowrap">
+                              <a href="{% url 'detalhe_cliente' transacao.id %}" class="underline text-blue-600 hover:text-blue-800">
+                                    {{ transacao.status }}
+                              </a>
+                              </td>                            
+                            
+                            
+                            
+                            
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="px-6 py-4 text-gray-500">Nenhuma transação encontrada.</td></tr>
+                            {% endfor %}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  
+           <!-- Historico de custo -->
+
+           <div class="bg-white p-6 rounded-xl shadow mt-6"> 
+                    
+            <h2 class="text-xl font-semibold mb-4">Registro de custos</h2>
+          
+            <!-- Scroll horizontal + vertical com cabeçalho fixo -->
+            <div class="overflow-x-auto">
+              <div class="max-h-64 overflow-y-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                  <thead class="bg-gray-50 sticky top-0 z-10">
+                    <tr>
+                      <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Data</th>
+                      <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Descrição</th>
+                      <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Centro de Custo</th>
+                      <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Valor</th>
+                      <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Recorrência</th>
+
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-200">
+                    {% for custo in historico_custo %}
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap">{{ custo.data|date:"d/m/Y" }}</td>
+                      <td class="px-6 py-4 whitespace-nowrap">{{ custo.descricao }}</td>
+                      <td class="px-6 py-4 whitespace-nowrap">{{ custo.get_centro_custo_display }}</td>
+                      <td class="px-6 py-4 whitespace-nowrap font-semibold text-red-600">
+                        R$ {{custo.valor}}
+                      </td>
+                    
+                      <td class="px-6 py-4 whitespace-nowrap">
+                              <a href="{% url 'cartao_custo' custo.id %}" class="underline text-blue-600 hover:text-blue-800">
+                                    {{ custo.recorrencia }}
+                      </a>
+                      </td>  
+                
+                
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="px-6 py-4 text-gray-500">Nenhuma transação encontrada.</td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>                 
+
+
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+
+
+
+        function atualizarDataHora() {
+                const agora = new Date();
+
+                const opcoesData = {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                };
+
+                const dataFormatada = agora.toLocaleDateString('pt-BR', opcoesData);
+                const horaFormatada = agora.toLocaleTimeString('pt-BR');
+
+                const elemento = document.getElementById('data-hora');
+                if (elemento) {
+                    elemento.textContent = `${dataFormatada} - ${horaFormatada}`;
+                }
+            }
+
+                // Atualiza agora e a cada segundo
+                atualizarDataHora();
+                setInterval(atualizarDataHora, 1000);
+
+
+
+
+
+
+        
+
+        // Controle da sidebar
+        document.getElementById('sidebar-toggle').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+            
+            if (sidebar.classList.contains('w-64')) {
+                sidebar.classList.remove('w-64');
+                sidebar.classList.add('w-16');
+                mainContent.classList.add('ml-16');
+                
+                // Esconder textos na sidebar
+                document.querySelectorAll('#sidebar span').forEach(item => {
+                    item.classList.add('hidden');
+                });
+            } else {
+                sidebar.classList.remove('w-16');
+                sidebar.classList.add('w-64');
+                mainContent.classList.remove('ml-16');
+                
+                // Mostrar textos na sidebar
+                document.querySelectorAll('#sidebar span').forEach(item => {
+                    item.classList.remove('hidden');
+                });
+            }
+        });
+
+        // Também para dispositivos móveis
+        document.getElementById('toggle-sidebar').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            
+            if (sidebar.classList.contains('hidden')) {
+                sidebar.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

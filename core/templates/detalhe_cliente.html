@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Cartão do Cliente</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Tailwind via CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+
+  <div class="bg-white p-6 rounded-xl shadow-md max-w-3xl w-full">
+    <h1 class="text-2xl font-bold mb-6 text-gray-800">Informações do Cliente</h1>
+
+    {% if not editar %}
+      <!-- Exibição -->
+      <div class="grid grid-cols-2 gap-4 text-sm text-gray-800 mb-6">
+        <p><strong>Nome:</strong> {{ cliente.cliente }}</p>
+        <p><strong>Serviço:</strong> {{ cliente.servico }}</p>
+        <p><strong>Valor:</strong> R$ {{ cliente.valor }}</p>
+        <p><strong>Desconto:</strong>  {{ cliente.desconto|default:"0" }}%</p>
+        <p><strong>Forma de Pagamento:</strong> {{ cliente.forma_pagamento }}</p>
+        <p><strong>Meio de Entrada:</strong> {{ cliente.meio_de_entrada }}</p>
+        <p><strong>Data:</strong> {{ cliente.data|date:"d/m/Y" }}</p>
+        <p><strong>Status:</strong> {{ cliente.status|default:"-" }}</p>
+      </div>
+
+      <div class="flex justify-between">
+        <a href="?editar=true" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+          Editar Cliente
+        </a>
+        <form method="post" onsubmit="return confirm('Tem certeza que deseja excluir este cliente?');">
+          {% csrf_token %}
+          <button type="submit" name="excluir" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">
+            Excluir Cliente
+          </button>
+        </form>
+      </div>
+
+    {% else %}
+      <!-- Edição -->
+      <form method="post">
+        {% csrf_token %}
+        <div class="grid grid-cols-2 gap-4 text-sm text-gray-800">
+          <div>
+            <label for="id_cliente">Cliente:</label>
+            {{ form.cliente }}
+          </div>
+          <div>
+            <label for="id_servico">Serviço:</label>
+            {{ form.servico }}
+          </div>
+          <div>
+            <label for="id_valor">Valor:</label>
+            {{ form.valor }}
+          </div>
+          <div>
+            <label for="id_desconto">Desconto:</label>
+            {{ form.desconto }}
+          </div>
+          <div>
+            <label for="id_forma_pagamento">Forma pagamento:</label>
+            {{ form.forma_pagamento }}
+          </div>
+          <div>
+            <label for="id_meio_de_entrada">Meio de entrada:</label>
+            {{ form.meio_de_entrada }}
+          </div>
+          <div>
+            <label for="id_data">Data:</label>
+            {{ form.data }}
+          </div>
+          <div>
+            <label for="id_status">Status:</label>
+            {{ form.status }}
+          </div>
+        </div>
+
+        <div class="flex justify-between mt-6">
+          <button type="submit" name="salvar" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+            Salvar Edição
+          </button>
+          <a href="{% url 'detalhe_cliente' cliente.id %}" class="text-gray-600 hover:underline self-center">
+            Cancelar
+          </a>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+
+</body>
+</html>
+

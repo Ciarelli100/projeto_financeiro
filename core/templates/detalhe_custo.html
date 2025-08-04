@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Cartão do Cliente</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Tailwind via CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+
+  <div class="bg-white p-6 rounded-xl shadow-md max-w-3xl w-full">
+    <h1 class="text-2xl font-bold mb-6 text-gray-800">Informações do Gasto</h1>
+
+    {% if not editar %}
+      <!-- Exibição -->
+      <div class="grid grid-cols-2 gap-4 text-sm text-gray-800 mb-6">
+        <p><strong>Descrição:</strong> {{ cliente.descricao }}</p>
+        <p><strong>Centro Custo:</strong> {{ cliente.centro_custo }}</p>
+        <p><strong>Valor:</strong> R$ {{ cliente.valor }}</p>
+        <p><strong>Recorrência:</strong>  {{ cliente.recorrencia }}%</p>
+        <p><strong>Data:</strong> {{ cliente.data }}</p>
+  
+      </div>
+
+      <div class="flex justify-between">
+        <a href="?editar=true" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+          Editar Gasto
+        </a>
+        <form method="post" onsubmit="return confirm('Tem certeza que deseja excluir este gasto?');">
+          {% csrf_token %}
+          <button type="submit" name="excluir" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">
+            Excluir Gasto
+          </button>
+        </form>
+      </div>
+
+    {% else %}
+      <!-- Edição -->
+      <form method="post">
+        {% csrf_token %}
+        <div class="grid grid-cols-2 gap-4 text-sm text-gray-800">
+          <div>
+            <label for="id_descricao">Descrição:</label>
+            {{ form.descricao }}
+          </div>
+          <div>
+            <label for="id_centro_custo">Centro Custo:</label>
+            {{ form.centro_custo }}
+          </div>
+          <div>
+            <label for="id_valor">Valor:</label>
+            {{ form.valor }}
+          </div>
+          <div>
+            <label for="id_recorrencia">Recorrência:</label>
+            {{ form.recorrencia }}
+          </div>
+          <div>
+            <label for="id_data ">Data</label>
+            {{ form.data }}
+          </div>
+
+        </div>
+
+        <div class="flex justify-between mt-6">
+          <button type="submit" name="salvar" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+            Salvar Edição
+          </button>
+          <a href="{% url 'cartao_custo' cliente.id %}" class="text-gray-600 hover:underline self-center">
+            Cancelar
+          </a>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoneyFlow</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+
+    {% load static %}
+    <style>
+        body {
+            background-image: url("{% static 'plano_fundo.jpg' %}");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden; /* Evita rolagem lateral */
+            background-color: rgba(0, 0, 0, 0.8); /* Adiciona transparência ao fundo */
+            background-blend-mode: overlay; /* Mistura a cor com a imagem */
+
+        }
+
+        .navbar {
+            background: none !important; /* Remove o fundo */
+            position: fixed; /* Mantém a navbar fixa no topo */
+            top: 20px; /* Margem do topo */
+            left: 25px; /* Margem da esquerda */
+            right: 20px; /* Mantém um espaço do lado direito */
+            width: calc(100% - 40px); /* Ajusta largura para manter margens */
+            z-index: 1000; /* Garante que fique acima de outros elementos */
+        }
+
+        .navbar .nav-link,
+        .navbar .navbar-brand {
+            color: white !important; /* Deixa o texto branco */
+            font-size: 1.5rem; /* Aumenta o tamanho do texto */
+            margin-right: 15px; /* Aumenta o espaço entre os itens */
+            transition: color 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+
+
+        .navbar .nav-link:hover {
+            color: #f8d210 !important; /* Muda a cor ao passar o mouse */
+            transform: scale(1.1); /* Efeito de leve aumento */
+        }
+
+
+        .content {
+            padding-top: 80px; /* Garante espaço para não sobrepor conteúdo */
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg">
+            <div class="container-fluid">
+                <a class="nav-link disabled" href="#">MoneyFlow💰</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav">
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">Features</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">Pricing</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link disabled" href="#">Disabled</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

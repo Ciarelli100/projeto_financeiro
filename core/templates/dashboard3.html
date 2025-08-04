@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Financeiro</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para os gráficos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>   
+    <!-- Chart.js plug in -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        /* Estilos customizados */
+        .sidebar {
+            transition: width 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .main-content {
+            transition: margin-left 0.3s ease;
+        }
+        
+        .card {
+            transition: all 0.2s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Melhorias visuais */
+        .card-gradient-blue {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+        }
+        
+        .card-gradient-purple {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+        }
+        
+        .card-gradient-green {
+            background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+        }
+
+        /* Animações suaves */
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Melhorias para responsividade */
+        @media (max-width: 768px) {
+            .responsive-table {
+                display: block;
+                width: 100%;
+                overflow-x: auto;
+            }
+        }
+    </style>
+    <!-- Configuração adicional do Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#3b82f6',
+                        'secondary': '#8b5cf6',
+                        'success': '#10b981',
+                        'warning': '#f59e0b',
+                        'danger': '#ef4444',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-100">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar bg-gray-900 text-white w-64 flex flex-col">
+            <div class="p-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold flex items-center justify-center overflow-hidden">
+                    📈<span class="ml-2 truncate">R.C Finance</span>
+                  </h2>   
+            </div>
+            <div class="flex-1 overflow-y-auto">
+                <nav class="mt-5 px-2">
+                    <a href= {% url 'dashboard3' %} class="group flex items-center px-2 py-2 text-base font-medium rounded-md bg-blue-900 text-white">
+                        <i class="fas fa-home mr-3"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href={% url 'adicionar_transacao' %} class="group flex items-center px-2 py-2 text-base font-medium rounded-md text-blue-100 hover:bg-blue-700 mt-1">
+                        <i class="fas fa-chart-line mr-3"></i>
+                        <span>Inserir nova Venda</span>
+                    </a>
+                    <a href={% url 'adicionar_custo' %} class="group flex items-center px-2 py-2 text-base font-medium rounded-md text-blue-100 hover:bg-blue-700 mt-1">
+                        <i class="fas fa-credit-card mr-3"></i>
+                        <span>Inserir nova Despesa</span>
+                    </a>
+                    <a href={% url 'tabela_clientes' %} class="group flex items-center px-2 py-2 text-base font-medium rounded-md text-blue-100 hover:bg-blue-700 mt-1">
+                        <i class="fas fa-exchange-alt mr-3"></i>
+                        <span>Base</span>
+                    </a>
+
+                </nav>
+            </div>
+            <div class="p-4 border-t border-blue-700">
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="group flex items-center px-2 py-2 text-base font-medium rounded-md text-blue-100 hover:bg-blue-700 w-full text-left">
+                        <i class="fas fa-sign-out-alt mr-3"></i>
+                        <span>Sair</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col overflow-hidden" id="main-content">
+            <!-- Header -->
+            <header class="bg-white shadow-sm z-10">
+                <div class="flex items-center justify-between p-4">
+                    <div class="flex items-center">
+                        <button id="sidebar-toggle" class="text-gray-600 mr-4">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <h1 class="text-2xl font-semibold text-gray-800">Dashboard Financeiro</h1>
+                    </div>
+                    <div class="flex items-center">
+                        <div class="relative">
+                                <span class="mr-2">{{user}}, <span id="data-hora"></span> </span>
+
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main content -->
+            <main class="flex-1 overflow-y-auto p-4">
+                <!-- Resumo financeiro -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="card bg-white rounded-lg shadow p-4">
+                        <div class="flex items-center">
+                            <div class="rounded-full bg-green-100 p-3">
+                                <i class="fas fa-wallet text-green-600"></i>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-gray-500 text-sm">Receita Total Mês</h3>
+                                <p class="text-2xl font-bold text-gray-800">R$ {{total_mes}}</p>
+                            
+                            
+                                {% if percentual >= 100 %}
+                                <p class="text-sm text-green-500">
+                                  <i</i> {{ percentual }}% este mes
+                                </p>
+                                {% else %}
+                                <p class="text-sm text-red-500">
+                                  <i</i> {{ percentual}}% este mes
+                                </p>
+                                {% endif %}                                
+                            
+                            
+                            
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card bg-white rounded-lg shadow p-4">
+                        <div class="flex items-center">
+                            <div class="rounded-full bg-blue-100 p-3">
+                                <i class="fas fa-money-bill-wave text-blue-600"></i>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-gray-500 text-sm">Meta de Receita Mês</h3>
+                                <p class="text-2xl font-bold text-gray-800">R$ {{meta}}</p>
+                            
+                            
+                            
+                                {% if percentual_da_meta >= 100 %}
+                                <p class="text-sm text-green-500">
+                                  <i</i> {{ percentual_da_meta }}% da meta
+                                </p>
+                                {% else %}
+                                <p class="text-sm text-red-500">
+                                  <i</i> {{ percentual_da_meta}}% da meta
+                                </p>
+                                {% endif %}                            
+                            
+                            
+                            
+                            
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card bg-white rounded-lg shadow p-4">
+                        <div class="flex items-center">
+                            <div class="rounded-full bg-red-100 p-3">
+                                <i class="fas fa-shopping-cart text-red-600"></i>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-gray-500 text-sm">Despesas do Mês</h3>
+                                <p class="text-2xl font-bold text-gray-800">R$ {{despesa_mes}}</p>
+                                
+                                
+                                
+                                
+                               {% if percentual_custo > 0 %}
+                                <p class="text-sm text-red-500">
+                                  <i class="fas fa-arrow-up"></i> {{ percentual_custo }}% este mês
+                                </p>
+                                {% else %}
+                                <p class="text-sm text-green-500">
+                                  <i class="fas fa-arrow-down"></i> {{ percentual_custo}}% este mês
+                                </p>
+                                {% endif %}                                  
+                            
+                            
+                            
+                            
+                            
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card bg-white rounded-lg shadow p-4">
+                        <div class="flex items-center">
+                            <div class="rounded-full bg-purple-100 p-3">
+                                <i class="fas fa-credit-card text-purple-600"></i>
+                            </div>
+                            <div class="ml-4">
+                                <h3 class="text-gray-500 text-sm">Receita Líquida</h3>
+                                <p class="text-2xl font-bold text-gray-800">R$ {{receita_liquida}}</p>
+                                
+                                
+                                
+                                
+                                
+                                
+                               {% if percentual_receita > 0 %}
+                                <p class="text-sm text-green-500">
+                                  <i class="fas fa-arrow-up"></i> {{ percentual_receita }}% este mês
+                                </p>
+                                {% else %}
+                                <p class="text-sm text-red-500">
+                                  <i class="fas fa-arrow-down"></i> {{ percentual_receita}}% este mês
+                                </p>
+                                {% endif %}                                       
+                            
+                            
+                            
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráficos Historico de Gastos-->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+                    <div class="bg-white rounded-lg shadow p-4">
+                        <h2 class="text-lg font-semibold mb-4">Histórico de Resultado Mensal, Receita no ano: R$ {{total}}</h2>
+                        <div class="h-64">
+                            <canvas id="expensesChart"></canvas>
+                        </div>
+                    </div>
+
+
+                <!-- Gráficos Distribuição por Categoria-->
+                    <div class="bg-white rounded-lg shadow p-4">
+                        <h2 class="text-lg font-semibold mb-4 ">Distribuição por Serviço</h2>
+                        <div class="h-64">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Historico de custos -->
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bg-white p-6 rounded-xl shadow">
+
+                    <h2 class="text-xl font-semibold mb-4">Extrato do Mês</h2>
+                  
+                    <!-- Scroll horizontal + vertical com cabeçalho fixo -->
+                    <div class="overflow-x-auto">
+                      <div class="max-h-64 overflow-y-auto">
+                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                          <thead class="bg-gray-50 sticky top-0 z-10">
+                            <tr>
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Originador</th>
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Característica</th>
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Tipo</th>
+                              <th class="px-6 py-3 text-left text-gray-500 bg-gray-50">Valor</th>
+
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-gray-200">
+                            {% for custo in resultado_final %}
+                            <tr>
+                              <td class="px-6 py-4 whitespace-nowrap">{{ custo.fonte }}</td>
+                              <td class="px-6 py-4 whitespace-nowrap">{{ custo.descricao_custom }}</td>
+                              <td class="px-6 py-4 whitespace-nowrap">{{ custo.tipo }}</td>
+                     
+                            
+                                {% if custo.tipo == 'Entrada' %}
+                                  <td class="px-6 py-4 whitespace-nowrap font-semibold text-green-600"> R$ {{ custo.valor_faturado }} </td>
+                                </p>
+                                {% else %}
+                                  <td class="px-6 py-4 whitespace-nowrap font-semibold text-red-600"> R$ {{ custo.valor_faturado }} </td>
+                                </p>
+                                {% endif %}   
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="px-6 py-4 text-gray-500">Nenhuma transação encontrada.</td></tr>
+                            {% endfor %}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                </div>
+                
+                
+                
+                    <!-- Gráfico de custo:: -->
+
+                    <div class="bg-white rounded-lg shadow p-4">
+                        <h2 class="text-lg font-semibold mb-4">Distribuição das Despesas</h2>
+                        <div class="h-64">
+                            <canvas id="categoryChartt"></canvas>
+                        </div>
+                    </div>
+                                
+                
+                </div>  
+                  
+                 
+
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+
+
+
+
+        function atualizarDataHora() {
+                    const agora = new Date();
+
+                    const opcoesData = {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    };
+
+                    const dataFormatada = agora.toLocaleDateString('pt-BR', opcoesData);
+                    const horaFormatada = agora.toLocaleTimeString('pt-BR');
+
+                    const elemento = document.getElementById('data-hora');
+                    if (elemento) {
+                        elemento.textContent = `${dataFormatada} - ${horaFormatada}`;
+                    }
+                }
+
+                // Atualiza agora e a cada segundo
+                atualizarDataHora();
+                setInterval(atualizarDataHora, 1000);
+
+
+
+        // Inicializar os gráficos
+        document.addEventListener('DOMContentLoaded', function() {
+            // Gráfico de Histórico de Gastos
+            const expensesCtx = document.getElementById('expensesChart').getContext('2d');
+            const expensesChart = new Chart(expensesCtx, {
+                type: 'line',
+                data: {
+                    labels: {{ meses_labels|safe }},
+                    datasets: [{
+                        label: 'Despesas',
+                        data: {{ despesas_data|safe }},
+                        backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                        borderColor: 'rgba(239, 68, 68, 1)',
+                        borderWidth: 2,
+                        tension: 0.3
+                    }, {
+                        label: 'Receitas',
+                        data: {{ receitas_data|safe }},
+                        backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                        borderColor: 'rgba(16, 185, 129, 1)',
+                        borderWidth: 2,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+
+
+
+            // Gráfico de Distribuição por produto
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            const categoryChart = new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: {{produtos_pizza|safe}},
+                    datasets: [{
+                        data: {{valores_pizza|safe}},
+                        backgroundColor: [                      
+                            'rgba(59, 130, 246, 0.8)',  // Azul
+                            'rgba(16, 185, 129, 0.8)',  // Verde
+                            'rgba(245, 158, 11, 0.8)',  // Amarelo
+                            'rgba(139, 92, 246, 0.8)',  // Roxo
+                            'rgba(239, 68, 68, 0.8)',   // Vermelho
+                            'rgba(255, 99, 132, 0.8)',  // Rosa forte
+                            'rgba(255, 159, 64, 0.8)',  // Laranja
+                            'rgba(75, 192, 192, 0.8)',  // Verde Água
+                            'rgba(153, 102, 255, 0.8)'  // Violeta                           
+                           ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right' 
+                        },
+                    }
+                }
+            });
+        });
+
+
+ 
+            // Gráfico de Distribuição por custo
+            const categoryCtx2 = document.getElementById('categoryChartt').getContext('2d');
+            const categoryChart2 = new Chart(categoryCtx2, {
+                type: 'doughnut',
+                data: {
+                    labels: {{centro_custo_pizza|safe}},
+                    datasets: [{
+                        data: {{custo_pizza_valores|safe}},
+                        backgroundColor: [                      
+                            'rgba(59, 130, 246, 0.8)',  // Azul
+                            'rgba(16, 185, 129, 0.8)',  // Verde
+                            'rgba(245, 158, 11, 0.8)',  // Amarelo
+                            'rgba(139, 92, 246, 0.8)',  // Roxo
+                            'rgba(239, 68, 68, 0.8)',   // Vermelho
+                            'rgba(255, 99, 132, 0.8)',  // Rosa forte
+                            'rgba(255, 159, 64, 0.8)',  // Laranja
+                            'rgba(75, 192, 192, 0.8)',  // Verde Água
+                            'rgba(153, 102, 255, 0.8)'  // Violeta                           
+                           ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+
+
+
+
+        // Controle da sidebar
+        document.getElementById('sidebar-toggle').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+            
+            if (sidebar.classList.contains('w-64')) {
+                sidebar.classList.remove('w-64');
+                sidebar.classList.add('w-16');
+                mainContent.classList.add('ml-16');
+                
+                // Esconder textos na sidebar
+                document.querySelectorAll('#sidebar span').forEach(item => {
+                    item.classList.add('hidden');
+                });
+            } else {
+                sidebar.classList.remove('w-16');
+                sidebar.classList.add('w-64');
+                mainContent.classList.remove('ml-16');
+                
+                // Mostrar textos na sidebar
+                document.querySelectorAll('#sidebar span').forEach(item => {
+                    item.classList.remove('hidden');
+                });
+            }
+        });
+
+        // Também para dispositivos móveis
+        document.getElementById('toggle-sidebar').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            
+            if (sidebar.classList.contains('hidden')) {
+                sidebar.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('hidden');
+            }
+        });
+    
+    
+    </script>
+</body>
+</html>
